@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Deal Bot | Price Error Tracker</title>
+<meta name="description" content="Real-time GPU, RAM, and SSD price error detector. Track deals across multiple Spanish retailers.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #0f0f18;
+    --bg3: #13131e;
+    --border: #1e2035;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --green-bg: rgba(0,255,136,0.06);
+    --cyan: #00d4ff;
+    --cyan-dim: #00aacc;
+    --red: #ff4466;
+    --purple: #a855f7;
+    --orange: #ff8c00;
+    --yellow: #ffd700;
+    --muted: #4a5068;
+    --muted2: #2a2d40;
+    --text: #c8cce0;
+    --text-dim: #6b7094;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* CRT scanlines overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── LAYOUT ── */
+  .app { display: flex; flex-direction: column; min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand { display: flex; flex-direction: column; gap: 2px; }
+  .brand-logo { display: flex; align-items: center; gap: 0; font-size: 16px; font-weight: 600; }
+  .logo-bracket { color: var(--green); }
+  .logo-text { color: var(--text); letter-spacing: 2px; }
+  .brand-tagline { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+
+  nav { display: flex; gap: 4px; }
+  .nav-tab {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    transition: all 0.15s;
+  }
+  .nav-tab:hover { border-color: var(--muted); color: var(--text); }
+  .nav-tab.active { border-color: var(--green); color: var(--green); background: var(--green-bg); }
+  .nav-tab .tab-num { color: var(--muted); font-size: 11px; }
+  .nav-tab.active .tab-num { color: var(--green-dim); }
+
+  .header-status { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: blink 2s ease-in-out infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  /* ── INFO BAR ── */
+  .info-bar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 20px;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .cursor-blink { animation: cur 1s step-end infinite; }
+  @keyframes cur { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* ── CONTENT ── */
+  .app-content { flex: 1; padding: 20px; max-width: 1100px; width: 100%; margin: 0 auto; }
+
+  /* ── EDITOR PANEL ── */
+  .editor-panel {
+    border: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+  .editor-header-left { display: flex; align-items: center; gap: 12px; }
+  .editor-header-right { display: flex; gap: 8px; }
+
+  .btn {
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    padding: 5px 12px;
+    border: 1px solid;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+    background: transparent;
+  }
+  .btn-primary { border-color: var(--green); color: var(--green); }
+  .btn-primary:hover { background: var(--green-bg); }
+  .btn-secondary { border-color: var(--border); color: var(--text-dim); }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+  .btn-ghost { border-color: transparent; color: var(--muted); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--border); }
+  .btn-delete { border-color: transparent; color: var(--muted); }
+  .btn-delete:hover { color: var(--red); }
+  .btn-sm { padding: 3px 9px; font-size: 11px; }
+
+  /* ── CATEGORY TABS ── */
+  .category-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+    overflow-x: auto;
+  }
+  .cat-tab {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    letter-spacing: 0.5px;
+  }
+  .cat-tab:hover { color: var(--text); }
+  .cat-tab.active { color: var(--green); border-bottom-color: var(--green); }
+  .cat-tab .tab-count {
+    background: var(--muted2);
+    color: var(--muted);
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    min-width: 22px;
+    text-align: center;
+  }
+  .cat-tab.active .tab-count { background: var(--green-bg); color: var(--green-dim); }
+
+  /* ── ARTICLES LIST ── */
+  .articles-list { padding: 0; }
+
+  .section-header {
+    padding: 8px 16px;
+    font-size: 11px;
+    color: var(--muted);
+    background: rgba(255,255,255,0.02);
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 1px;
+  }
+
+  .article-card {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .article-card:hover { background: rgba(0,255,136,0.03); }
+  .article-card:last-child { border-bottom: none; }
+
+  .article-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  .drag-handle {
+    color: var(--muted2);
+    cursor: grab;
+    padding: 2px;
+    border: none;
+    background: transparent;
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .drag-handle:hover { color: var(--muted); }
+
+  .article-model { display: flex; gap: 4px; flex-wrap: wrap; flex: 1; align-items: center; }
+  .keyword-badge {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid rgba(0,255,136,0.2);
+    color: var(--green-dim);
+    padding: 2px 8px;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    border-radius: 2px;
+  }
+
+  .article-price { min-width: 70px; font-weight: 600; letter-spacing: 0.5px; }
+
+  .article-actions { display: flex; gap: 2px; margin-left: auto; flex-shrink: 0; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    transition: color 0.15s;
+    font-family: inherit;
+    font-size: 11px;
+  }
+  .icon-btn:hover { color: var(--text); }
+  .icon-btn.delete:hover { color: var(--red); }
+
+  .article-excludes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 16px 8px calc(16px + 8px + 28px + 8px);
+  }
+  .exclude-badge {
+    background: rgba(255,68,102,0.08);
+    border: 1px solid rgba(255,68,102,0.2);
+    color: var(--red);
+    padding: 1px 6px;
+    font-size: 10px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ── FEED VIEW ── */
+  .feed-view { display: none; }
+  .feed-view.visible { display: block; }
+  .editor-view { display: block; }
+  .editor-view.hidden { display: none; }
+
+  .feed-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg3);
+  }
+
+  .feed-item {
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 12px;
+    align-items: center;
+    transition: background 0.1s;
+  }
+  .feed-item:hover { background: rgba(0,255,136,0.02); }
+  .feed-item-name { font-weight: 500; color: var(--text); font-size: 12px; }
+  .feed-item-shop { font-size: 11px; color: var(--muted); }
+  .feed-price-now { font-weight: 600; color: var(--green); font-size: 13px; }
+  .feed-price-old { font-size: 11px; color: var(--muted); text-decoration: line-through; }
+  .feed-pct {
+    font-size: 11px; font-weight: 600;
+    background: rgba(0,255,136,0.1);
+    border: 1px solid rgba(0,255,136,0.25);
+    color: var(--green);
+    padding: 2px 7px;
+    border-radius: 2px;
+  }
+  .feed-status {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    border: 1px solid;
+  }
+  .status-live { background: rgba(0,255,136,0.1); border-color: rgba(0,255,136,0.3); color: var(--green); }
+  .status-expired { background: rgba(255,68,102,0.08); border-color: rgba(255,68,102,0.25); color: var(--red); }
+  .status-hot { background: rgba(255,165,0,0.1); border-color: rgba(255,165,0,0.3); color: var(--orange); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--bg2);
+    padding: 10px 20px;
+  }
+  .footer-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  .store-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .store-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border: 1px solid;
+    letter-spacing: 1px;
+    font-weight: 600;
+    border-radius: 2px;
+  }
+  .badge-cyan { border-color: var(--cyan); color: var(--cyan); }
+  .badge-red { border-color: var(--red); color: var(--red); }
+  .badge-purple { border-color: var(--purple); color: var(--purple); }
+  .badge-orange { border-color: var(--orange); color: var(--orange); }
+
+  /* UTILS */
+  .text-green { color: var(--green); }
+  .text-muted { color: var(--muted); }
+  .text-dim { color: var(--text-dim); }
+  .text-xs { font-size: 11px; }
+  .text-sm { font-size: 12px; }
+
+  svg { display: block; }
+
+  /* ── ADD MODAL OVERLAY ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--green);
+    padding: 24px;
+    width: 360px;
+    max-width: 95vw;
+  }
+  .modal-title { color: var(--green); font-size: 13px; margin-bottom: 16px; letter-spacing: 1px; }
+  .modal label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px; letter-spacing: 0.5px; }
+  .modal input {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    padding: 7px 10px;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .modal input:focus { border-color: var(--green); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        <span class="logo-bracket">[</span>
+        <span class="logo-text">GPUBOT</span>
+        <span class="logo-bracket">]</span>
+      </div>
+      <div class="brand-tagline">v2.0 // price_error_tracker</div>
+    </div>
+    <nav>
+      <button class="nav-tab" id="tab-feed" onclick="showTab('feed')">
+        <span class="tab-num">[1]</span><span>FEED</span>
+      </button>
+      <button class="nav-tab active" id="tab-config" onclick="showTab('config')">
+        <span class="tab-num">[2]</span><span>CONFIG</span>
+      </button>
+    </nav>
+    <div class="header-status">
+      <span class="status-dot"></span>
+      <span class="text-green text-sm">ACTIVE</span>
+    </div>
+  </header>
+
+  <!-- INFO BAR -->
+  <div class="info-bar" id="info-bar">
+    <span class="text-green">root@gpubot:~#</span>
+    <span class="text-muted" id="info-cmd">./edit_config articles.json</span>
+    <span class="cursor-blink text-green">█</span>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="app-content">
+
+    <!-- FEED VIEW -->
+    <div class="feed-view" id="feed-view">
+      <div class="editor-panel">
+        <div class="feed-header">
+          <div style="display:flex;align-items:center;gap:12px">
+            <span class="text-green">[FEED] live_deals.log</span>
+            <span class="text-muted text-xs">// scanning for price errors</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="text-xs" style="color:var(--muted)">auto-refresh: 30s</span>
+            <button class="btn btn-sm btn-secondary" onclick="refreshFeed()">[ ↻ REFRESH ]</button>
+          </div>
+        </div>
+        <div id="feed-list"></div>
+      </div>
+    </div>
+
+    <!-- CONFIG VIEW -->
+    <div class="editor-view" id="editor-view">
+      <div class="editor-panel">
+
+        <!-- Editor header -->
+        <div class="editor-header">
+          <div class="editor-header-left">
+            <span class="text-green">[CONFIG] articles.json</span>
+            <span class="text-muted text-xs" id="entry-count">// 0 entries</span>
+          </div>
+          <div class="editor-header-right">
+            <button class="btn btn-sm btn-secondary" onclick="alert('🔐 Cookie manager – coming soon')">[ 🔐 ] COOKIES</button>
+            <button class="btn btn-sm btn-primary" onclick="openAddModal()">[ + ] ADD TO GPUS</button>
+          </div>
+        </div>
+
+        <!-- Category tabs -->
+        <div class="category-tabs" id="cat-tabs"></div>
+
+        <!-- Articles list -->
+        <div class="articles-list" id="articles-list"></div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-content">
+      <span class="text-muted text-xs">[SYS] Tracking: coolmod.com | deplatec.com | ldlc.com | pccomponentes.com</span>
+      <div class="store-badges">
+        <span class="store-badge badge-cyan">COOLMOD</span>
+        <span class="store-badge badge-red">DEPLATEC</span>
+        <span class="store-badge badge-purple">LDLC</span>
+        <span class="store-badge badge-orange">PCC</span>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<!-- ADD MODAL -->
+<div class="modal-overlay" id="add-modal">
+  <div class="modal">
+    <div class="modal-title">[ + ] ADD ARTICLE</div>
+    <label>MODEL KEYWORDS (comma separated)</label>
+    <input type="text" id="modal-keywords" placeholder="e.g. 4070, super">
+    <label>MAX PRICE (€)</label>
+    <input type="text" id="modal-price" placeholder="e.g. 400">
+    <label>EXCLUDE KEYWORDS (comma separated)</label>
+    <input type="text" id="modal-exclude" placeholder="e.g. ti, laptop">
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-secondary" onclick="closeModal()">[ CANCEL ]</button>
+      <button class="btn btn-sm btn-primary" onclick="addArticle()">[ ADD ]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  GPUs: {
+    sections: [
+      {
+        title: '======== NVIDIA RTX 50 Series (2025) ========',
+        items: [
+          { keywords:['5090'], price:'1600E', exclude:[] },
+          { keywords:['5080'], price:'880E', exclude:[] },
+          { keywords:['5070ti'], price:'640E', exclude:[] },
+          { keywords:['5070'], price:'480E', exclude:[] },
+          { keywords:['5060ti'], price:'320E', exclude:[] },
+          { keywords:['5060'], price:'240E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== NVIDIA RTX 40 Series ========',
+        items: [
+          { keywords:['4090'], price:'1050E', exclude:[] },
+          { keywords:['4080','super'], price:'680E', exclude:[] },
+          { keywords:['4080'], price:'600E', exclude:[] },
+          { keywords:['4070ti','super'], price:'520E', exclude:[] },
+          { keywords:['4070ti'], price:'440E', exclude:[] },
+          { keywords:['4070','super'], price:'400E', exclude:[] },
+          { keywords:['4070'], price:'350E', exclude:[] },
+          { keywords:['4060ti','16'], price:'300E', exclude:[] },
+          { keywords:['4060ti','8'], price:'260E', exclude:[] },
+          { keywords:['4060'], price:'210E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== AMD RX 9000 Series (2025) ========',
+        items: [
+          { keywords:['9070xt'], price:'460E', exclude:[] },
+          { keywords:['9070'], price:'370E', exclude:['xt'] },
+        ]
+      },
+      {
+        title: '======== AMD RX 7000 Series ========',
+        items: [
+          { keywords:['7900xtx'], price:'580E', exclude:[] },
+          { keywords:['7900xt'], price:'460E', exclude:['xtx'] },
+          { keywords:['7900gre'], price:'370E', exclude:[] },
+          { keywords:['7800xt'], price:'320E', exclude:[] },
+          { keywords:['7700xt'], price:'260E', exclude:[] },
+          { keywords:['7600xt'], price:'210E', exclude:[] },
+          { keywords:['7600'], price:'175E', exclude:['xt'] },
+        ]
+      },
+      {
+        title: '======== Intel Arc Battlemage ========',
+        items: [
+          { keywords:['b580'], price:'200E', exclude:[] },
+          { keywords:['b570'], price:'165E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== Intel Arc Alchemist ========',
+        items: [
+          { keywords:['a770'], price:'185E', exclude:[] },
+          { keywords:['a750'], price:'145E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== NVIDIA RTX 30 Series (Legacy) ========',
+        items: [
+          { keywords:['3090ti'], price:'470E', exclude:[] },
+          { keywords:['3090'], price:'410E', exclude:['ti'] },
+          { keywords:['3080ti'], price:'330E', exclude:[] },
+          { keywords:['3080'], price:'280E', exclude:['ti'] },
+          { keywords:['3070ti'], price:'210E', exclude:[] },
+          { keywords:['3070'], price:'185E', exclude:['ti'] },
+          { keywords:['3060ti'], price:'165E', exclude:[] },
+          { keywords:['3060'], price:'145E', exclude:['ti'] },
+          { keywords:['3050'], price:'115E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== AMD RX 6000 Series (Legacy) ========',
+        items: [
+          { keywords:['6950xt'], price:'280E', exclude:[] },
+          { keywords:['6800xt'], price:'225E', exclude:[] },
+          { keywords:['6800'], price:'190E', exclude:['xt'] },
+          { keywords:['6750xt'], price:'165E', exclude:[] },
+          { keywords:['6700xt'], price:'145E', exclude:[] },
+          { keywords:['6650xt'], price:'120E', exclude:[] },
+          { keywords:['6600xt'], price:'105E', exclude:[] },
+          { keywords:['6600'], price:'90E', exclude:['xt'] },
+        ]
+      },
+    ]
+  },
+  SSDs: {
+    sections: [
+      {
+        title: '======== NVMe PCIe 5.0 ========',
+        items: [
+          { keywords:['990 pro','2tb'], price:'115E', exclude:[] },
+          { keywords:['990 pro','1tb'], price:'69E', exclude:[] },
+          { keywords:['sn850x','2tb'], price:'109E', exclude:[] },
+          { keywords:['sn850x','1tb'], price:'69E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== NVMe PCIe 4.0 ========',
+        items: [
+          { keywords:['980 pro','2tb'], price:'89E', exclude:[] },
+          { keywords:['sn770','2tb'], price:'79E', exclude:[] },
+          { keywords:['mx500','2tb'], price:'59E', exclude:[] },
+          { keywords:['870 evo','2tb'], price:'79E', exclude:[] },
+        ]
+      },
+    ]
+  },
+  CPUs: {
+    sections: [
+      {
+        title: '======== AMD Ryzen 9000 Series ========',
+        items: [
+          { keywords:['9950x'], price:'499E', exclude:[] },
+          { keywords:['9900x'], price:'369E', exclude:[] },
+          { keywords:['9700x'], price:'279E', exclude:[] },
+          { keywords:['9600x'], price:'219E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== AMD Ryzen 7000 Series ========',
+        items: [
+          { keywords:['7950x3d'], price:'549E', exclude:[] },
+          { keywords:['7900x3d'], price:'389E', exclude:[] },
+          { keywords:['7800x3d'], price:'319E', exclude:[] },
+          { keywords:['7700x'], price:'199E', exclude:[] },
+          { keywords:['7600x'], price:'159E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== Intel Core Ultra 200 ========',
+        items: [
+          { keywords:['285k'], price:'399E', exclude:[] },
+          { keywords:['265k'], price:'299E', exclude:[] },
+          { keywords:['245k'], price:'229E', exclude:[] },
+        ]
+      },
+    ]
+  },
+  Motherboards: {
+    sections: [
+      {
+        title: '======== AMD AM5 ========',
+        items: [
+          { keywords:['x870e'], price:'199E', exclude:[] },
+          { keywords:['x670e'], price:'149E', exclude:[] },
+          { keywords:['b650e'], price:'119E', exclude:[] },
+          { keywords:['b650'], price:'89E', exclude:['e'] },
+        ]
+      },
+      {
+        title: '======== Intel LGA1851 ========',
+        items: [
+          { keywords:['z890'], price:'179E', exclude:[] },
+          { keywords:['b860'], price:'109E', exclude:[] },
+        ]
+      },
+    ]
+  },
+  RAM: {
+    sections: [
+      {
+        title: '======== DDR5 ========',
+        items: [
+          { keywords:['ddr5','64gb','6000'], price:'129E', exclude:[] },
+          { keywords:['ddr5','32gb','6000'], price:'69E', exclude:[] },
+          { keywords:['ddr5','32gb','5600'], price:'59E', exclude:[] },
+          { keywords:['ddr5','16gb','6000'], price:'35E', exclude:[] },
+        ]
+      },
+      {
+        title: '======== DDR4 ========',
+        items: [
+          { keywords:['ddr4','32gb','3600'], price:'45E', exclude:[] },
+          { keywords:['ddr4','16gb','3600'], price:'25E', exclude:[] },
+        ]
+      },
+    ]
+  }
+};
+
+const CATEGORIES = ['GPUs', 'SSDs', 'CPUs', 'Motherboards', 'RAM'];
+let activeCategory = 'GPUs';
+let activeTab = 'config';
+
+function countItems(cat) {
+  return DATA[cat].sections.reduce((s,sec) => s + sec.items.length, 0);
+}
+
+function totalItems() {
+  return CATEGORIES.reduce((s,c) => s + countItems(c), 0);
+}
+
+function showTab(tab) {
+  activeTab = tab;
+  document.getElementById('tab-feed').classList.toggle('active', tab==='feed');
+  document.getElementById('tab-config').classList.toggle('active', tab==='config');
+  document.getElementById('feed-view').classList.toggle('visible', tab==='feed');
+  document.getElementById('editor-view').classList.toggle('hidden', tab==='feed');
+  const bar = document.getElementById('info-cmd');
+  if (tab === 'feed') {
+    bar.textContent = './scan_prices live.log';
+    renderFeed();
+  } else {
+    bar.textContent = './edit_config articles.json';
+  }
+}
+
+function renderCatTabs() {
+  const el = document.getElementById('cat-tabs');
+  el.innerHTML = CATEGORIES.map(c => `
+    <button class="cat-tab ${c===activeCategory?'active':''}" onclick="setCategory('${c}')">
+      <span class="tab-name">${c}</span>
+      <span class="tab-count">${countItems(c)}</span>
+    </button>
+  `).join('');
+  document.getElementById('entry-count').textContent = `// ${totalItems()} entries`;
+}
+
+function setCategory(cat) {
+  activeCategory = cat;
+  renderCatTabs();
+  renderArticles();
+}
+
+function dragSVG() {
+  return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>`;
+}
+function editSVG() {
+  return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+}
+function deleteSVG() {
+  return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;
+}
+
+function renderArticles() {
+  const el = document.getElementById('articles-list');
+  const data = DATA[activeCategory];
+  let html = '';
+  data.sections.forEach(sec => {
+    html += `<div class="section-header">${sec.title}</div>`;
+    sec.items.forEach((item, idx) => {
+      const badges = item.keywords.map(k => `<span class="keyword-badge">${k}</span>`).join('');
+      const excludes = item.exclude.length
+        ? `<div class="article-excludes">
+            <span class="text-muted text-xs">exclude: </span>
+            ${item.exclude.map(e=>`<span class="exclude-badge">${e}</span>`).join('')}
+           </div>`
+        : '';
+      html += `
+        <div class="article-card" draggable="true">
+          <div class="article-row">
+            <button class="drag-handle icon-btn" title="Drag to reorder">${dragSVG()}</button>
+            <div class="article-model">${badges}</div>
+            <div class="article-price"><span class="text-green">${item.price}</span></div>
+            <div class="article-actions">
+              <button class="icon-btn" title="Edit" onclick="editItem('${activeCategory}','${sec.title}',${idx})">${editSVG()}</button>
+              <button class="icon-btn delete" title="Delete" onclick="deleteItem('${activeCategory}','${sec.title}',${idx})">${deleteSVG()}</button>
+            </div>
+          </div>
+          ${excludes}
+        </div>`;
+    });
+  });
+  el.innerHTML = html;
+}
+
+function deleteItem(cat, secTitle, idx) {
+  const sec = DATA[cat].sections.find(s => s.title === secTitle);
+  if (!sec) return;
+  sec.items.splice(idx, 1);
+  renderCatTabs();
+  renderArticles();
+}
+
+function editItem(cat, secTitle, idx) {
+  const sec = DATA[cat].sections.find(s => s.title === secTitle);
+  if (!sec) return;
+  const item = sec.items[idx];
+  document.getElementById('modal-keywords').value = item.keywords.join(', ');
+  document.getElementById('modal-price').value = item.price.replace('E','');
+  document.getElementById('modal-exclude').value = item.exclude.join(', ');
+  document.getElementById('add-modal').classList.add('open');
+  document.getElementById('add-modal').dataset.editing = JSON.stringify({cat, secTitle, idx});
+}
+
+function openAddModal() {
+  document.getElementById('modal-keywords').value = '';
+  document.getElementById('modal-price').value = '';
+  document.getElementById('modal-exclude').value = '';
+  delete document.getElementById('add-modal').dataset.editing;
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('add-modal').classList.remove('open');
+}
+
+function addArticle() {
+  const kw = document.getElementById('modal-keywords').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const price = document.getElementById('modal-price').value.trim();
+  const excl = document.getElementById('modal-exclude').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if (!kw.length || !price) { alert('Keywords and price are required.'); return; }
+  const modal = document.getElementById('add-modal');
+  if (modal.dataset.editing) {
+    const {cat, secTitle, idx} = JSON.parse(modal.dataset.editing);
+    const sec = DATA[cat].sections.find(s => s.title === secTitle);
+    sec.items[idx] = { keywords: kw, price: price+'E', exclude: excl };
+  } else {
+    const sec = DATA[activeCategory].sections[0];
+    sec.items.unshift({ keywords: kw, price: price+'E', exclude: excl });
+  }
+  closeModal();
+  renderCatTabs();
+  renderArticles();
+}
+
+document.getElementById('add-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* ── FEED ── */
+const SHOPS = ['Coolmod','Deplatec','LDLC','PcComponentes'];
+function randomShop() { return SHOPS[Math.floor(Math.random()*SHOPS.length)]; }
+function randomPct() { return Math.floor(Math.random()*30)+5; }
+function randomStatus() { const r=Math.random(); return r<0.6?'live':r<0.8?'hot':'expired'; }
+
+function generateFeedItems() {
+  const items = [];
+  CATEGORIES.forEach(cat => {
+    DATA[cat].sections.forEach(sec => {
+      sec.items.forEach(item => {
+        if (Math.random() < 0.55) {
+          const targetPrice = parseInt(item.price);
+          const pct = randomPct();
+          const currentPrice = Math.round(targetPrice * (1 - pct/100));
+          items.push({
+            name: `${cat === 'GPUs' ? 'GPU' : cat === 'SSDs' ? 'SSD' : cat.slice(0,-1)} ${item.keywords.join(' ').toUpperCase()}`,
+            shop: randomShop(),
+            priceNow: currentPrice,
+            priceOld: targetPrice,
+            pct,
+            status: randomStatus()
+          });
+        }
+      });
+    });
+  });
+  items.sort((a,b) => b.pct - a.pct);
+  return items.slice(0, 20);
+}
+
+let feedItems = [];
+function renderFeed() {
+  feedItems = generateFeedItems();
+  const el = document.getElementById('feed-list');
+  if (!feedItems.length) {
+    el.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">[ NO DEALS DETECTED ] // scanning...</div>';
+    return;
+  }
+  el.innerHTML = feedItems.map(item => {
+    const statusClass = item.status === 'live' ? 'status-live' : item.status === 'hot' ? 'status-hot' : 'status-expired';
+    const statusLabel = item.status === 'live' ? '● LIVE' : item.status === 'hot' ? '🔥 HOT' : '✕ EXPIRED';
+    return `
+      <div class="feed-item">
+        <div>
+          <div class="feed-item-name">${item.name}</div>
+          <div class="feed-item-shop">${item.shop}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="feed-price-now">${item.priceNow}€</div>
+          <div class="feed-price-old">${item.priceOld}€</div>
+        </div>
+        <div class="feed-pct">-${item.pct}%</div>
+        <span class="feed-status ${statusClass}">${statusLabel}</span>
+      </div>`;
+  }).join('');
+}
+
+function refreshFeed() {
+  document.getElementById('feed-list').innerHTML = '<div style="padding:20px 16px;color:var(--muted);text-align:center;letter-spacing:2px">[ SCANNING... ]</div>';
+  setTimeout(() => renderFeed(), 600);
+}
+
+/* ── INIT ── */
+renderCatTabs();
+renderArticles();
+</script>
+</body>
+</html>
