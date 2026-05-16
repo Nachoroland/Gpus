@@ -1,0 +1,263 @@
+{
+  "GPU": {
+    "label": "Tarjetas Gráficas",
+    "icon": "gpu",
+    "sections": [
+      {
+        "title": "NVIDIA RTX 50 Series (2025)",
+        "items": [
+          { "id": "5090", "keywords": ["5090"], "exclude": [], "refPrice": 1999 },
+          { "id": "5080", "keywords": ["5080"], "exclude": [], "refPrice": 1199 },
+          { "id": "5070ti", "keywords": ["5070", "ti"], "exclude": [], "refPrice": 749 },
+          { "id": "5070", "keywords": ["5070"], "exclude": ["ti"], "refPrice": 589 },
+          { "id": "5060ti", "keywords": ["5060", "ti"], "exclude": [], "refPrice": 379 },
+          { "id": "5060", "keywords": ["5060"], "exclude": ["ti"], "refPrice": 299 }
+        ]
+      },
+      {
+        "title": "NVIDIA RTX 40 Series",
+        "items": [
+          { "id": "4090", "keywords": ["4090"], "exclude": [], "refPrice": 1599 },
+          { "id": "4080s", "keywords": ["4080", "super"], "exclude": [], "refPrice": 999 },
+          { "id": "4080", "keywords": ["4080"], "exclude": ["super"], "refPrice": 899 },
+          { "id": "4070tis", "keywords": ["4070", "ti", "super"], "exclude": [], "refPrice": 799 },
+          { "id": "4070ti", "keywords": ["4070", "ti"], "exclude": ["super"], "refPrice": 699 },
+          { "id": "4070s", "keywords": ["4070", "super"], "exclude": ["ti"], "refPrice": 599 },
+          { "id": "4070", "keywords": ["4070"], "exclude": ["ti", "super"], "refPrice": 499 },
+          { "id": "4060ti16", "keywords": ["4060", "ti", "16"], "exclude": [], "refPrice": 449 },
+          { "id": "4060ti", "keywords": ["4060", "ti"], "exclude": ["16"], "refPrice": 349 },
+          { "id": "4060", "keywords": ["4060"], "exclude": ["ti"], "refPrice": 299 }
+        ]
+      },
+      {
+        "title": "AMD RX 9000 Series (2025)",
+        "items": [
+          { "id": "9070xt", "keywords": ["9070", "xt"], "exclude": [], "refPrice": 589 },
+          { "id": "9070", "keywords": ["9070"], "exclude": ["xt"], "refPrice": 479 }
+        ]
+      },
+      {
+        "title": "AMD RX 7000 Series",
+        "items": [
+          { "id": "7900xtx", "keywords": ["7900", "xtx"], "exclude": [], "refPrice": 799 },
+          { "id": "7900xt", "keywords": ["7900", "xt"], "exclude": ["xtx"], "refPrice": 649 },
+          { "id": "7900gre", "keywords": ["7900", "gre"], "exclude": [], "refPrice": 449 },
+          { "id": "7800xt", "keywords": ["7800", "xt"], "exclude": [], "refPrice": 399 },
+          { "id": "7700xt", "keywords": ["7700", "xt"], "exclude": [], "refPrice": 319 },
+          { "id": "7600xt", "keywords": ["7600", "xt"], "exclude": [], "refPrice": 269 },
+          { "id": "7600", "keywords": ["7600"], "exclude": ["xt"], "refPrice": 229 }
+        ]
+      },
+      {
+        "title": "Intel Arc Battlemage",
+        "items": [
+          { "id": "b580", "keywords": ["b580"], "exclude": [], "refPrice": 249 },
+          { "id": "b570", "keywords": ["b570"], "exclude": [], "refPrice": 219 }
+        ]
+      }
+    ]
+  },
+  "CPU": {
+    "label": "Procesadores",
+    "icon": "cpu",
+    "sections": [
+      {
+        "title": "AMD Ryzen 9000 Series",
+        "items": [
+          { "id": "r9-9950x", "keywords": ["9950x"], "exclude": [], "refPrice": 649 },
+          { "id": "r9-9900x", "keywords": ["9900x"], "exclude": [], "refPrice": 449 },
+          { "id": "r7-9700x", "keywords": ["9700x"], "exclude": [], "refPrice": 329 },
+          { "id": "r5-9600x", "keywords": ["9600x"], "exclude": [], "refPrice": 249 }
+        ]
+      },
+      {
+        "title": "AMD Ryzen 7000 X3D",
+        "items": [
+          { "id": "r9-7950x3d", "keywords": ["7950x3d"], "exclude": [], "refPrice": 699 },
+          { "id": "r9-7900x3d", "keywords": ["7900x3d"], "exclude": [], "refPrice": 449 },
+          { "id": "r7-7800x3d", "keywords": ["7800x3d"], "exclude": [], "refPrice": 349 },
+          { "id": "r7-7700x", "keywords": ["7700x"], "exclude": [], "refPrice": 249 },
+          { "id": "r5-7600x", "keywords": ["7600x"], "exclude": [], "refPrice": 189 }
+        ]
+      },
+      {
+        "title": "Intel Core Ultra 200",
+        "items": [
+          { "id": "i9-285k", "keywords": ["285k"], "exclude": [], "refPrice": 549 },
+          { "id": "i7-265k", "keywords": ["265k"], "exclude": [], "refPrice": 349 },
+          { "id": "i5-245k", "keywords": ["245k"], "exclude": [], "refPrice": 269 },
+          { "id": "i5-235k", "keywords": ["235k"], "exclude": [], "refPrice": 219 }
+        ]
+      },
+      {
+        "title": "Intel Core 14th Gen",
+        "items": [
+          { "id": "i9-14900k", "keywords": ["14900k"], "exclude": [], "refPrice": 449 },
+          { "id": "i7-14700k", "keywords": ["14700k"], "exclude": [], "refPrice": 299 },
+          { "id": "i5-14600k", "keywords": ["14600k"], "exclude": [], "refPrice": 219 }
+        ]
+      }
+    ]
+  },
+  "RAM": {
+    "label": "Memoria RAM",
+    "icon": "ram",
+    "sections": [
+      {
+        "title": "DDR5 High Performance",
+        "items": [
+          { "id": "ddr5-64-6000", "keywords": ["ddr5", "64gb", "6000"], "exclude": [], "refPrice": 169 },
+          { "id": "ddr5-32-6400", "keywords": ["ddr5", "32gb", "6400"], "exclude": [], "refPrice": 99 },
+          { "id": "ddr5-32-6000", "keywords": ["ddr5", "32gb", "6000"], "exclude": [], "refPrice": 84 },
+          { "id": "ddr5-16-6000", "keywords": ["ddr5", "16gb", "6000"], "exclude": [], "refPrice": 44 }
+        ]
+      },
+      {
+        "title": "DDR5 Standard",
+        "items": [
+          { "id": "ddr5-32-5600", "keywords": ["ddr5", "32gb", "5600"], "exclude": [], "refPrice": 74 },
+          { "id": "ddr5-16-5600", "keywords": ["ddr5", "16gb", "5600"], "exclude": [], "refPrice": 39 }
+        ]
+      },
+      {
+        "title": "DDR4",
+        "items": [
+          { "id": "ddr4-64-3600", "keywords": ["ddr4", "64gb", "3600"], "exclude": [], "refPrice": 99 },
+          { "id": "ddr4-32-3600", "keywords": ["ddr4", "32gb", "3600"], "exclude": [], "refPrice": 54 },
+          { "id": "ddr4-16-3600", "keywords": ["ddr4", "16gb", "3600"], "exclude": [], "refPrice": 29 }
+        ]
+      }
+    ]
+  },
+  "SSD": {
+    "label": "Almacenamiento SSD",
+    "icon": "ssd",
+    "sections": [
+      {
+        "title": "NVMe PCIe 5.0",
+        "items": [
+          { "id": "pcie5-4tb", "keywords": ["pcie", "gen5", "4tb"], "exclude": [], "refPrice": 299 },
+          { "id": "pcie5-2tb", "keywords": ["pcie", "gen5", "2tb"], "exclude": [], "refPrice": 169 },
+          { "id": "pcie5-1tb", "keywords": ["pcie", "gen5", "1tb"], "exclude": [], "refPrice": 99 }
+        ]
+      },
+      {
+        "title": "NVMe PCIe 4.0 — Samsung",
+        "items": [
+          { "id": "990pro-4tb", "keywords": ["990 pro", "4tb"], "exclude": [], "refPrice": 219 },
+          { "id": "990pro-2tb", "keywords": ["990 pro", "2tb"], "exclude": [], "refPrice": 129 },
+          { "id": "990pro-1tb", "keywords": ["990 pro", "1tb"], "exclude": [], "refPrice": 79 },
+          { "id": "980pro-2tb", "keywords": ["980 pro", "2tb"], "exclude": [], "refPrice": 109 }
+        ]
+      },
+      {
+        "title": "NVMe PCIe 4.0 — WD / Kingston",
+        "items": [
+          { "id": "sn850x-2tb", "keywords": ["sn850x", "2tb"], "exclude": [], "refPrice": 119 },
+          { "id": "sn850x-1tb", "keywords": ["sn850x", "1tb"], "exclude": [], "refPrice": 74 },
+          { "id": "kc3000-2tb", "keywords": ["kc3000", "2tb"], "exclude": [], "refPrice": 99 }
+        ]
+      },
+      {
+        "title": "SATA SSD",
+        "items": [
+          { "id": "870evo-4tb", "keywords": ["870 evo", "4tb"], "exclude": [], "refPrice": 199 },
+          { "id": "870evo-2tb", "keywords": ["870 evo", "2tb"], "exclude": [], "refPrice": 99 },
+          { "id": "mx500-2tb", "keywords": ["mx500", "2tb"], "exclude": [], "refPrice": 74 }
+        ]
+      }
+    ]
+  },
+  "MOBO": {
+    "label": "Placas Base",
+    "icon": "mobo",
+    "sections": [
+      {
+        "title": "AMD AM5 — X870",
+        "items": [
+          { "id": "x870e-rog", "keywords": ["x870e", "rog"], "exclude": [], "refPrice": 499 },
+          { "id": "x870e-msi", "keywords": ["x870e", "msi"], "exclude": [], "refPrice": 379 },
+          { "id": "x870", "keywords": ["x870"], "exclude": ["e"], "refPrice": 249 }
+        ]
+      },
+      {
+        "title": "AMD AM5 — B650",
+        "items": [
+          { "id": "b650e", "keywords": ["b650e"], "exclude": [], "refPrice": 189 },
+          { "id": "b650", "keywords": ["b650"], "exclude": ["e"], "refPrice": 129 }
+        ]
+      },
+      {
+        "title": "Intel LGA1851 — Z890 / B860",
+        "items": [
+          { "id": "z890-rog", "keywords": ["z890", "rog"], "exclude": [], "refPrice": 499 },
+          { "id": "z890", "keywords": ["z890"], "exclude": ["rog"], "refPrice": 299 },
+          { "id": "b860", "keywords": ["b860"], "exclude": [], "refPrice": 169 }
+        ]
+      },
+      {
+        "title": "Intel LGA1700 — Z790 / B760",
+        "items": [
+          { "id": "z790", "keywords": ["z790"], "exclude": [], "refPrice": 249 },
+          { "id": "b760", "keywords": ["b760"], "exclude": [], "refPrice": 129 }
+        ]
+      }
+    ]
+  },
+  "PSU": {
+    "label": "Fuentes de Alimentación",
+    "icon": "psu",
+    "sections": [
+      {
+        "title": "ATX 3.0 — 80+ Platinum / Titanium",
+        "items": [
+          { "id": "psu-1600w-plat", "keywords": ["1600w", "platinum"], "exclude": [], "refPrice": 349 },
+          { "id": "psu-1200w-plat", "keywords": ["1200w", "platinum"], "exclude": [], "refPrice": 229 },
+          { "id": "psu-1000w-titan", "keywords": ["1000w", "titanium"], "exclude": [], "refPrice": 299 },
+          { "id": "psu-1000w-plat", "keywords": ["1000w", "platinum"], "exclude": ["titanium"], "refPrice": 189 },
+          { "id": "psu-850w-plat", "keywords": ["850w", "platinum"], "exclude": [], "refPrice": 149 }
+        ]
+      },
+      {
+        "title": "ATX 3.0 — 80+ Gold",
+        "items": [
+          { "id": "psu-1000w-gold", "keywords": ["1000w", "gold"], "exclude": ["platinum", "titanium"], "refPrice": 139 },
+          { "id": "psu-850w-gold", "keywords": ["850w", "gold"], "exclude": ["platinum"], "refPrice": 109 },
+          { "id": "psu-750w-gold", "keywords": ["750w", "gold"], "exclude": ["platinum"], "refPrice": 89 },
+          { "id": "psu-650w-gold", "keywords": ["650w", "gold"], "exclude": ["platinum"], "refPrice": 74 }
+        ]
+      }
+    ]
+  },
+  "COOL": {
+    "label": "Refrigeración",
+    "icon": "cool",
+    "sections": [
+      {
+        "title": "Refrigeración Líquida AIO",
+        "items": [
+          { "id": "aio-360-premium", "keywords": ["360mm", "aio"], "exclude": [], "refPrice": 149 },
+          { "id": "aio-280", "keywords": ["280mm", "aio"], "exclude": [], "refPrice": 109 },
+          { "id": "aio-240", "keywords": ["240mm", "aio"], "exclude": [], "refPrice": 79 }
+        ]
+      },
+      {
+        "title": "Refrigeración por Aire — Top Tier",
+        "items": [
+          { "id": "noctua-d15", "keywords": ["noctua", "nh-d15"], "exclude": [], "refPrice": 99 },
+          { "id": "noctua-d15g2", "keywords": ["noctua", "d15g2"], "exclude": [], "refPrice": 119 },
+          { "id": "be-quiet-drp5", "keywords": ["be quiet", "dark rock pro 5"], "exclude": [], "refPrice": 89 },
+          { "id": "thermalright-pa120", "keywords": ["thermalright", "pa120"], "exclude": [], "refPrice": 39 }
+        ]
+      },
+      {
+        "title": "Refrigeración por Aire — Mid Range",
+        "items": [
+          { "id": "arctic-f34", "keywords": ["arctic", "freezer 34"], "exclude": [], "refPrice": 29 },
+          { "id": "be-quiet-prk4", "keywords": ["be quiet", "pure rock 4"], "exclude": [], "refPrice": 24 },
+          { "id": "coolermaster-h412", "keywords": ["coolermaster", "hyper 212"], "exclude": [], "refPrice": 29 }
+        ]
+      }
+    ]
+  }
+}

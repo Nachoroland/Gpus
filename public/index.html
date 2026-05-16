@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU Deal Bot | Price Error Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0a0a0f;--bg2:#0f0f18;--bg3:#13131e;--border:#1e2035;--green:#00ff88;--green-dim:#00cc6a;--green-bg:rgba(0,255,136,0.06);--cyan:#00d4ff;--red:#ff4466;--orange:#ff8c00;--yellow:#ffd700;--purple:#a855f7;--muted:#4a5068;--muted2:#1e2130;--text:#c8cce0;--text-dim:#6b7094}
+html,body{background:var(--bg);color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.12) 2px,rgba(0,0,0,0.12) 4px);pointer-events:none;z-index:9999}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border-bottom:1px solid var(--border);background:var(--bg2);position:sticky;top:0;z-index:100;gap:12px;flex-wrap:wrap}
+.brand-logo{font-size:16px;font-weight:600;letter-spacing:1px}.bracket{color:var(--green)}
+.brand-tagline{font-size:10px;color:var(--muted);letter-spacing:1px;margin-top:2px}
+nav{display:flex;gap:4px}
+.nav-tab{background:transparent;border:1px solid var(--border);color:var(--muted);padding:5px 14px;font-family:inherit;font-size:12px;cursor:pointer;letter-spacing:1px;display:flex;gap:6px;align-items:center;transition:all .15s}
+.nav-tab:hover{border-color:var(--muted);color:var(--text)}.nav-tab.active{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.hdr-right{display:flex;align-items:center;gap:12px}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 10px;border:1px solid;border-radius:2px}
+.status-pill.online{border-color:rgba(0,255,136,.3);color:var(--green)}.status-pill.scanning{border-color:rgba(255,165,0,.3);color:var(--orange)}.status-pill.offline{border-color:rgba(255,68,102,.3);color:var(--red)}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.btn-scan{background:transparent;border:1px solid var(--green);color:var(--green);font-family:inherit;font-size:11px;padding:5px 12px;cursor:pointer;letter-spacing:.5px;transition:all .15s}
+.btn-scan:hover{background:var(--green-bg)}.btn-scan:disabled{opacity:.4;cursor:not-allowed}
+.info-bar{background:var(--bg3);border-bottom:1px solid var(--border);padding:6px 20px;font-size:11px;display:flex;align-items:center;gap:10px}
+.cursor-blink{animation:cur 1s step-end infinite}@keyframes cur{0%,100%{opacity:1}50%{opacity:0}}
+.app-content{padding:20px;max-width:1200px;margin:0 auto}
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.stat-card{background:var(--bg2);border:1px solid var(--border);padding:12px 16px}
+.stat-label{font-size:10px;color:var(--muted);letter-spacing:1px;margin-bottom:4px}
+.stat-value{font-size:22px;font-weight:600}.stat-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.c-green{color:var(--green)}.c-red{color:var(--red)}.c-orange{color:var(--orange)}.c-cyan{color:var(--cyan)}
+.alert-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border:1px solid rgba(255,68,102,.3);background:rgba(255,68,102,.04);margin-bottom:6px;cursor:pointer;transition:all .15s;flex-wrap:wrap;color:inherit;text-decoration:none;width:100%}
+.alert-item:hover{border-color:var(--red);background:rgba(255,68,102,.1);text-decoration:none}
+.alert-item.hot{border-color:rgba(255,140,0,.4);background:rgba(255,140,0,.05)}.alert-item.hot:hover{background:rgba(255,140,0,.12)}
+.alert-left{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.alert-badge{font-size:10px;font-weight:600;padding:2px 7px;border-radius:2px;border:1px solid;white-space:nowrap;flex-shrink:0}
+.badge-error{border-color:rgba(255,68,102,.5);color:var(--red);background:rgba(255,68,102,.1)}
+.badge-hot{border-color:rgba(255,140,0,.5);color:var(--orange);background:rgba(255,140,0,.1)}
+.badge-cat{border-color:var(--border);color:var(--muted)}
+.alert-name{color:var(--text);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.alert-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.alert-price{font-weight:600;color:var(--green);font-size:13px}
+.alert-ref{color:var(--muted);font-size:11px;text-decoration:line-through}
+.alert-pct{font-size:12px;font-weight:600;padding:2px 7px;border-radius:2px}
+.pct-error{background:rgba(255,68,102,.15);color:var(--red);border:1px solid rgba(255,68,102,.3)}
+.pct-hot{background:rgba(255,140,0,.12);color:var(--orange);border:1px solid rgba(255,140,0,.3)}
+.alert-store{font-size:10px;color:var(--muted);border:1px solid var(--border);padding:2px 7px}
+.panel{border:1px solid var(--border);background:var(--bg2)}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--bg3);flex-wrap:wrap;gap:8px}
+.cat-tabs{display:flex;border-bottom:1px solid var(--border);background:var(--bg3);overflow-x:auto}
+.cat-tab{display:flex;align-items:center;gap:6px;padding:9px 16px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:inherit;font-size:12px;cursor:pointer;white-space:nowrap;transition:all .15s}
+.cat-tab:hover{color:var(--text)}.cat-tab.active{color:var(--green);border-bottom-color:var(--green)}
+.tab-count{background:var(--muted2);color:var(--muted);font-size:10px;padding:1px 6px;border-radius:2px;min-width:20px;text-align:center}
+.cat-tab.active .tab-count{background:var(--green-bg);color:var(--green-dim)}
+.articles-list{max-height:600px;overflow-y:auto}
+.sec-header{padding:7px 16px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.02);border-bottom:1px solid var(--border);letter-spacing:1px}
+.article-row{display:flex;align-items:center;gap:8px;padding:7px 16px;border-bottom:1px solid var(--border);transition:background .1s}
+.article-row:hover{background:rgba(0,255,136,.02)}.article-row:last-child{border-bottom:none}
+.article-keywords{display:flex;gap:4px;flex-wrap:wrap;flex:1}
+.kw-badge{background:rgba(0,255,136,.07);border:1px solid rgba(0,255,136,.18);color:var(--green-dim);padding:2px 7px;font-size:11px;border-radius:2px}
+.excl-badge{background:rgba(255,68,102,.07);border:1px solid rgba(255,68,102,.2);color:var(--red);padding:2px 7px;font-size:11px;border-radius:2px}
+.article-price{min-width:65px;font-weight:600;color:var(--green);font-size:12px}
+.article-actions{display:flex;gap:2px;margin-left:auto}
+.icon-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;color:var(--muted);transition:color .15s;font-family:inherit}
+.icon-btn:hover{color:var(--text)}.icon-btn.del:hover{color:var(--red)}
+.deal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.deal-dot.error{background:var(--red);box-shadow:0 0 5px var(--red)}
+.deal-dot.hot{background:var(--orange);box-shadow:0 0 5px var(--orange)}
+.deal-dot.ok{background:var(--muted2)}
+.btn{font-family:inherit;font-size:12px;cursor:pointer;padding:5px 12px;border:1px solid;letter-spacing:.5px;transition:all .15s;background:transparent}
+.btn-primary{border-color:var(--green);color:var(--green)}.btn-primary:hover{background:var(--green-bg)}
+.btn-secondary{border-color:var(--border);color:var(--text-dim)}.btn-secondary:hover{border-color:var(--muted);color:var(--text)}
+.btn-sm{padding:3px 9px;font-size:11px}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--green);padding:24px;width:380px;max-width:95vw}
+.modal-title{color:var(--green);font-size:13px;margin-bottom:16px;letter-spacing:1px}
+.modal label{display:block;color:var(--muted);font-size:10px;margin-bottom:4px;letter-spacing:.5px}
+.modal input,.modal select{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:12px;padding:7px 10px;margin-bottom:10px;outline:none;transition:border-color .15s}
+.modal input:focus,.modal select:focus{border-color:var(--green)}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+footer{border-top:1px solid var(--border);background:var(--bg2);padding:10px 20px}
+.footer-inner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;max-width:1200px;margin:0 auto}
+.store-badge{font-size:10px;padding:2px 8px;border:1px solid;letter-spacing:1px;font-weight:600;border-radius:2px}
+.b-cyan{border-color:var(--cyan);color:var(--cyan)}.b-red{border-color:var(--red);color:var(--red)}.b-purple{border-color:var(--purple);color:var(--purple)}.b-orange{border-color:var(--orange);color:var(--orange)}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--muted2);border-radius:2px}
+.toast{position:fixed;bottom:20px;right:20px;background:var(--bg2);border:1px solid var(--green);color:var(--green);padding:10px 16px;font-size:12px;z-index:300;animation:fadeIn .2s ease}
+.toast.err{border-color:var(--red);color:var(--red)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:12px;line-height:2}
+.btn-push{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:inherit;font-size:11px;padding:5px 12px;cursor:pointer;letter-spacing:.5px;transition:all .15s;display:flex;align-items:center;gap:6px}
+.btn-push:hover{border-color:var(--muted);color:var(--text)}
+.btn-push.active{border-color:var(--green);color:var(--green);background:var(--green-bg)}
+.btn-push.denied{border-color:var(--red);color:var(--red);opacity:.6;cursor:not-allowed}
+.push-banner{display:none;background:var(--bg3);border:1px solid rgba(0,255,136,.25);padding:10px 20px;font-size:12px;align-items:center;gap:12px;flex-wrap:wrap}
+.push-banner.visible{display:flex}
+.push-banner-text{flex:1;color:var(--text-dim)}
+.push-banner-text strong{color:var(--green)}
+.push-banner .btn-sm{flex-shrink:0}
+.notif-count{background:var(--green);color:#000;font-size:10px;font-weight:700;padding:1px 5px;border-radius:99px;margin-left:2px}
+.filter-row{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.filter-row input{margin-left:auto;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:11px;padding:5px 10px;outline:none;width:180px}
+.filter-row input:focus{border-color:var(--green)}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand-logo"><span class="bracket">[</span>GPUBOT<span class="bracket">]</span></div>
+    <div class="brand-tagline">v3.0 // price_error_tracker + push</div>
+  </div>
+  <nav>
+    <button class="nav-tab active" id="tab-alerts" onclick="showView('alerts')"><span>⚡</span><span>ALERTAS</span></button>
+    <button class="nav-tab" id="tab-config" onclick="showView('config')"><span>[2]</span><span>CONFIG</span></button>
+  </nav>
+  <div class="hdr-right">
+    <button class="btn-push" id="btn-push" onclick="togglePush()" title="Activar notificaciones push">
+      <span id="push-icon">🔔</span><span id="push-label">Notificaciones</span>
+    </button>
+    <div class="status-pill offline" id="status-pill"><span class="dot"></span><span id="status-text">Conectando...</span></div>
+    <button class="btn-scan" id="btn-scan" onclick="triggerScan()">[ ↻ SCAN NOW ]</button>
+  </div>
+</header>
+
+<div class="info-bar">
+  <span style="color:var(--green)">root@gpubot:~#</span>
+  <span id="info-cmd" style="color:var(--muted)">./monitor prices.log</span>
+  <span class="cursor-blink" style="color:var(--green)">█</span>
+  <span id="last-scan-text" style="color:var(--muted);margin-left:auto;font-size:10px"></span>
+</div>
+
+<!-- PUSH PERMISSION BANNER -->
+<div class="push-banner" id="push-banner">
+  <span style="font-size:16px">🔔</span>
+  <span class="push-banner-text">
+    <strong>Activa las notificaciones</strong> para recibir alertas automáticas cuando haya errores de precio, sin necesidad de tener la página abierta.
+  </span>
+  <button class="btn btn-sm btn-primary" onclick="enablePush()">[ ACTIVAR ]</button>
+  <button class="btn btn-sm btn-secondary" onclick="dismissBanner()">[ Ahora no ]</button>
+</div>
+
+<div class="app-content">
+  <!-- ALERTAS -->
+  <div id="view-alerts">
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-label">ERRORES DE PRECIO</div><div class="stat-value c-red" id="s-errors">—</div><div class="stat-sub">activos ahora</div></div>
+      <div class="stat-card"><div class="stat-label">HOT DEALS</div><div class="stat-value c-orange" id="s-hot">—</div><div class="stat-sub">≥35% descuento</div></div>
+      <div class="stat-card"><div class="stat-label">LISTINGS TOTALES</div><div class="stat-value c-cyan" id="s-total">—</div><div class="stat-sub">productos encontrados</div></div>
+      <div class="stat-card"><div class="stat-label">UMBRAL ERROR</div><div class="stat-value c-green" id="s-threshold">—</div><div class="stat-sub">del precio ref.</div></div>
+      <div class="stat-card" style="cursor:pointer" onclick="showView('config')" title="Suscriptores push activos">
+        <div class="stat-label">PUSH ACTIVO</div>
+        <div class="stat-value" id="s-push-icon" style="font-size:18px">🔕</div>
+        <div class="stat-sub" id="s-push-sub">no activado</div>
+      </div>
+    </div>
+    <div class="filter-row">
+      <button class="btn btn-sm btn-primary"   id="f-all"   onclick="setFilter('all',this)">TODOS</button>
+      <button class="btn btn-sm btn-secondary" id="f-error" onclick="setFilter('error',this)">⚠ ERRORES</button>
+      <button class="btn btn-sm btn-secondary" id="f-hot"   onclick="setFilter('hot',this)">🔥 HOT</button>
+      <button class="btn btn-sm btn-secondary" id="f-GPU"   onclick="setFilter('GPU',this)">GPU</button>
+      <button class="btn btn-sm btn-secondary" id="f-CPU"   onclick="setFilter('CPU',this)">CPU</button>
+      <button class="btn btn-sm btn-secondary" id="f-RAM"   onclick="setFilter('RAM',this)">RAM</button>
+      <button class="btn btn-sm btn-secondary" id="f-SSD"   onclick="setFilter('SSD',this)">SSD</button>
+      <button class="btn btn-sm btn-secondary" id="f-MOBO"  onclick="setFilter('MOBO',this)">MOBO</button>
+      <button class="btn btn-sm btn-secondary" id="f-PSU"   onclick="setFilter('PSU',this)">PSU</button>
+      <button class="btn btn-sm btn-secondary" id="f-COOL"  onclick="setFilter('COOL',this)">COOL</button>
+      <input type="text" id="alert-search" placeholder="buscar producto..." oninput="renderAlerts()">
+    </div>
+    <div id="alerts-bar"><div class="empty">[ CARGANDO... ] Conectando con el servidor...</div></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="view-config" style="display:none">
+    <div class="panel">
+      <div class="panel-header">
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="color:var(--green)">[CONFIG] articles.json</span>
+          <span style="color:var(--muted);font-size:11px" id="total-entries">// cargando...</span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-secondary" onclick="openModal()">[ + ] AÑADIR</button>
+          <button class="btn btn-sm btn-primary" onclick="saveConfig()">[ 💾 ] GUARDAR</button>
+        </div>
+      </div>
+      <div class="cat-tabs" id="cat-tabs"></div>
+      <div class="articles-list" id="articles-list"></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <span style="color:var(--muted);font-size:10px">[SYS] coolmod.com | deplatec.com | ldlc.com | pccomponentes.com</span>
+    <div style="display:flex;gap:6px">
+      <span class="store-badge b-cyan">COOLMOD</span>
+      <span class="store-badge b-red">DEPLATEC</span>
+      <span class="store-badge b-purple">LDLC</span>
+      <span class="store-badge b-orange">PCC</span>
+    </div>
+  </div>
+</footer>
+
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">[ + ] AÑADIR ARTÍCULO</div>
+    <label>CATEGORÍA</label><select id="m-cat"></select>
+    <label>SECCIÓN</label><input type="text" id="m-section" placeholder="e.g. NVIDIA RTX 40 Series">
+    <label>ID ÚNICO</label><input type="text" id="m-id" placeholder="e.g. 4070ti-super">
+    <label>KEYWORDS (comas)</label><input type="text" id="m-kw" placeholder="e.g. 4070, ti, super">
+    <label>EXCLUIR (comas)</label><input type="text" id="m-excl" placeholder="e.g. laptop, notebook">
+    <label>PRECIO REFERENCIA (€)</label><input type="number" id="m-price" placeholder="e.g. 799">
+    <div class="modal-actions">
+      <button class="btn btn-sm btn-secondary" onclick="closeModal()">[ CANCELAR ]</button>
+      <button class="btn btn-sm btn-primary" onclick="submitModal()">[ GUARDAR ]</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let allDeals=[],categories={},activeCat=null,alertFilter='all',editTarget=null;
+const API='';
+
+async function init(){
+  await Promise.all([loadStatus(),loadCategories(),loadResults()]);
+  setInterval(loadStatus,10000);
+  setInterval(loadResults,120000);
+}
+
+async function loadStatus(){
+  try{const r=await fetch(API+'/api/status');const d=await r.json();updateStatus(d);}catch{updateStatus(null);}
+}
+
+async function loadResults(){
+  try{
+    const r=await fetch(API+'/api/results');
+    if(!r.ok)throw new Error('no data');
+    const d=await r.json();
+    allDeals=d.deals||[];
+    document.getElementById('s-errors').textContent=d.errorCount??'—';
+    document.getElementById('s-hot').textContent=d.hotCount??'—';
+    document.getElementById('s-total').textContent=d.totalListings??'—';
+    document.getElementById('s-threshold').textContent=d.threshold?'≤'+Math.round(d.threshold*100)+'%':'—';
+    renderAlerts();renderCatTabs();
+  }catch{
+    document.getElementById('alerts-bar').innerHTML='<div class="empty">[ SIN DATOS ]<br>Ejecuta un scan para obtener resultados.</div>';
+  }
+}
+
+async function loadCategories(){
+  try{
+    const r=await fetch(API+'/api/categories');
+    categories=await r.json();
+    activeCat=Object.keys(categories)[0];
+    populateCatSelect();renderCatTabs();renderArticles();
+  }catch{}
+}
+
+async function triggerScan(){
+  const btn=document.getElementById('btn-scan');
+  btn.disabled=true;btn.textContent='[ ↺ SCANNING... ]';
+  document.getElementById('info-cmd').textContent='./scan_prices --all-stores';
+  try{
+    const r=await fetch(API+'/api/scan',{method:'POST'});
+    const d=await r.json();
+    if(d.error)toast(d.error,true);else toast('Scan iniciado. Resultados en ~2 min.');
+  }catch{toast('No se pudo conectar.',true);}
+  setTimeout(()=>{btn.disabled=false;btn.textContent='[ ↻ SCAN NOW ]';document.getElementById('info-cmd').textContent='./monitor prices.log';},5000);
+}
+
+async function saveConfig(){
+  try{
+    const r=await fetch(API+'/api/categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(categories)});
+    if(r.ok)toast('Configuración guardada.');else toast('Error guardando.',true);
+  }catch{toast('No se pudo conectar.',true);}
+}
+
+function updateStatus(d){
+  const pill=document.getElementById('status-pill');const txt=document.getElementById('status-text');
+  if(!d){pill.className='status-pill offline';txt.textContent='OFFLINE';return;}
+  if(d.running){pill.className='status-pill scanning';txt.textContent='SCANNING...';}
+  else{pill.className='status-pill online';txt.textContent='ACTIVE';}
+  if(d.lastScan){
+    const ago=Math.round((Date.now()-new Date(d.lastScan))/60000);
+    document.getElementById('last-scan-text').textContent='último scan: '+(ago<1?'hace menos de 1 min':'hace '+ago+' min');
+  }
+}
+
+function showView(v){
+  document.getElementById('view-alerts').style.display=v==='alerts'?'':'none';
+  document.getElementById('view-config').style.display=v==='config'?'':'none';
+  document.getElementById('tab-alerts').classList.toggle('active',v==='alerts');
+  document.getElementById('tab-config').classList.toggle('active',v==='config');
+}
+
+function setFilter(f,btn){
+  alertFilter=f;
+  document.querySelectorAll('[id^="f-"]').forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-secondary');});
+  btn.classList.remove('btn-secondary');btn.classList.add('btn-primary');
+  renderAlerts();
+}
+
+// Store filtered deals in a map so onclick can look up by index safely
+let renderedDeals=[];
+
+// Fallback search URLs per store when scraper URL is missing
+function fallbackUrl(deal){
+  const q=encodeURIComponent((deal.name||deal.itemId||'').trim());
+  const store=(deal.store||'').toLowerCase();
+  if(store.includes('pccomponentes'))return`https://www.pccomponentes.com/buscar/?query=${q}`;
+  if(store.includes('coolmod'))      return`https://www.coolmod.com/busqueda?q=${q}`;
+  if(store.includes('ldlc'))         return`https://www.ldlc.com/es-es/recherche/${q}/`;
+  if(store.includes('deplatec'))     return`https://www.deplatec.es/search?controller=search&s=${q}`;
+  return`https://www.google.com/search?q=${encodeURIComponent((deal.name||'')+' comprar')}`;
+}
+
+function getBestUrl(deal){
+  if(deal.url&&deal.url.startsWith('http'))return deal.url;
+  return fallbackUrl(deal);
+}
+
+function renderAlerts(){
+  const bar=document.getElementById('alerts-bar');
+  const q=document.getElementById('alert-search').value.toLowerCase();
+  let deals=allDeals.filter(d=>d.isError||d.isHot);
+  if(alertFilter==='error')deals=deals.filter(d=>d.isError&&!d.isHot);
+  else if(alertFilter==='hot')deals=deals.filter(d=>d.isHot);
+  else if(['GPU','CPU','RAM','SSD','MOBO','PSU','COOL'].includes(alertFilter))deals=deals.filter(d=>d.category===alertFilter);
+  if(q)deals=deals.filter(d=>(d.name||'').toLowerCase().includes(q)||(d.store||'').toLowerCase().includes(q));
+  deals.sort((a,b)=>b.discount-a.discount);
+  renderedDeals=deals; // store for index lookup
+
+  if(!deals.length){
+    bar.innerHTML='<div class="empty">[ SIN ALERTAS ]<br>'+(allDeals.length?'No hay errores de precio ahora mismo.':'Ejecuta un scan primero.')+'</div>';
+    return;
+  }
+  bar.innerHTML=deals.map((d,i)=>{
+    const hot=d.isHot;
+    const url=getBestUrl(d);
+    return `<a class="alert-item${hot?' hot':''}" href="${url}" target="_blank" rel="noopener" style="text-decoration:none;display:flex;">
+      <div class="alert-left">
+        <span class="alert-badge ${hot?'badge-hot':'badge-error'}">${hot?'🔥 HOT':'⚠ ERROR'}</span>
+        <span class="alert-badge badge-cat">${d.category||''}</span>
+        <span class="alert-name">${d.name||d.itemId||'Producto'}</span>
+      </div>
+      <div class="alert-right">
+        <span style="color:var(--muted);font-size:11px;text-decoration:line-through">${d.refPrice}€</span>
+        <span style="font-weight:600;color:var(--green);font-size:13px">${d.price}€</span>
+        <span class="alert-pct ${hot?'pct-hot':'pct-error'}">-${d.discount}%</span>
+        <span class="alert-store">${d.store||''}</span>
+        <span style="color:var(--muted)">→</span>
+      </div>
+    </a>`;
+  }).join('');
+}
+
+function totalItems(){return Object.values(categories).reduce((s,c)=>s+c.sections.reduce((ss,sec)=>ss+sec.items.length,0),0);}
+
+function renderCatTabs(){
+  const el=document.getElementById('cat-tabs');if(!el)return;
+  el.innerHTML=Object.entries(categories).map(([id,cat])=>`
+    <button class="cat-tab ${id===activeCat?'active':''}" onclick="setCat('${id}')">
+      <span>${cat.label||id}</span>
+      <span class="tab-count">${cat.sections.reduce((s,sec)=>s+sec.items.length,0)}</span>
+    </button>`).join('');
+  const te=document.getElementById('total-entries');if(te)te.textContent='// '+totalItems()+' entradas';
+}
+
+function setCat(id){activeCat=id;renderCatTabs();renderArticles();}
+
+function getDotClass(itemId){
+  const ds=allDeals.filter(d=>d.itemId===itemId);
+  if(ds.some(d=>d.isHot))return 'hot';
+  if(ds.some(d=>d.isError))return 'error';
+  return 'ok';
+}
+
+function renderArticles(){
+  const el=document.getElementById('articles-list');if(!el||!categories[activeCat])return;
+  const cat=categories[activeCat];let html='';
+  cat.sections.forEach((sec,si)=>{
+    html+=`<div class="sec-header">======== ${sec.title} ========</div>`;
+    sec.items.forEach((item,ii)=>{
+      const dot=getDotClass(item.id);
+      const kw=item.keywords.map(k=>`<span class="kw-badge">${k}</span>`).join('');
+      const ex=item.exclude.map(e=>`<span class="excl-badge">!${e}</span>`).join('');
+      html+=`<div class="article-row">
+        <div class="deal-dot ${dot}" title="${dot==='error'?'Error detectado':dot==='hot'?'Hot deal':'Sin alertas'}"></div>
+        <div class="article-keywords">${kw}${ex}</div>
+        <div class="article-price">${item.refPrice}€</div>
+        <div class="article-actions">
+          <button class="icon-btn" onclick="editItem('${activeCat}',${si},${ii})">${editSVG()}</button>
+          <button class="icon-btn del" onclick="deleteItem('${activeCat}',${si},${ii})">${delSVG()}</button>
+        </div>
+      </div>`;
+    });
+  });
+  el.innerHTML=html||'<div class="empty">Sin artículos.</div>';
+}
+
+function deleteItem(c,si,ii){categories[c].sections[si].items.splice(ii,1);renderCatTabs();renderArticles();}
+
+function editItem(c,si,ii){
+  const item=categories[c].sections[si].items[ii];
+  editTarget={c,si,ii};
+  document.getElementById('modal-title').textContent='[ ✎ ] EDITAR ARTÍCULO';
+  document.getElementById('m-cat').value=c;
+  document.getElementById('m-section').value=categories[c].sections[si].title;
+  document.getElementById('m-id').value=item.id;
+  document.getElementById('m-kw').value=item.keywords.join(', ');
+  document.getElementById('m-excl').value=item.exclude.join(', ');
+  document.getElementById('m-price').value=item.refPrice;
+  document.getElementById('modal').classList.add('open');
+}
+
+function openModal(){
+  editTarget=null;
+  document.getElementById('modal-title').textContent='[ + ] AÑADIR ARTÍCULO';
+  ['m-section','m-id','m-kw','m-excl','m-price'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+function submitModal(){
+  const catId=document.getElementById('m-cat').value;
+  const secTitle=document.getElementById('m-section').value.trim();
+  const id=document.getElementById('m-id').value.trim();
+  const kw=document.getElementById('m-kw').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const excl=document.getElementById('m-excl').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const price=parseFloat(document.getElementById('m-price').value);
+  if(!id||!kw.length||!secTitle||isNaN(price)){toast('Rellena todos los campos.',true);return;}
+  const newItem={id,keywords:kw,exclude:excl,refPrice:price};
+  if(editTarget){
+    categories[editTarget.c].sections[editTarget.si].items[editTarget.ii]=newItem;
+  }else{
+    let sec=categories[catId].sections.find(s=>s.title===secTitle);
+    if(!sec){sec={title:secTitle,items:[]};categories[catId].sections.push(sec);}
+    sec.items.unshift(newItem);
+  }
+  closeModal();renderCatTabs();renderArticles();
+  toast('Artículo guardado. Pulsa [ 💾 ] GUARDAR para persistir.');
+}
+
+function populateCatSelect(){
+  const sel=document.getElementById('m-cat');
+  sel.innerHTML=Object.entries(categories).map(([id,cat])=>`<option value="${id}">${cat.label||id}</option>`).join('');
+}
+
+function toast(msg,isErr=false){
+  const t=document.createElement('div');t.className='toast'+(isErr?' err':'');t.textContent=msg;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+
+function editSVG(){return`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;}
+function delSVG(){return`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>`;}
+
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+
+// ═══════════════════════════════════════════════════════════
+//  WEB PUSH NOTIFICATIONS
+// ═══════════════════════════════════════════════════════════
+
+let swReg       = null;   // ServiceWorkerRegistration
+let pushEnabled = false;  // current subscription state
+let vapidKey    = null;   // server's public VAPID key
+
+/** Convert base64url string → Uint8Array (needed for VAPID public key) */
+function urlBase64ToUint8Array(base64String){
+  const padding='='.repeat((4-base64String.length%4)%4);
+  const base64=(base64String+padding).replace(/-/g,'+').replace(/_/g,'/');
+  const raw=atob(base64);
+  return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));
+}
+
+/** Register the service worker and init push state */
+async function initPush(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+    console.log('[PUSH] Not supported in this browser.');
+    document.getElementById('btn-push').style.display='none';
+    return;
+  }
+
+  try {
+    // Fetch VAPID public key from server
+    const r=await fetch('/api/push/vapid-key');
+    if(!r.ok){console.warn('[PUSH] Server VAPID key not configured.');return;}
+    const {publicKey}=await r.json();
+    vapidKey=publicKey;
+
+    // Register service worker
+    swReg=await navigator.serviceWorker.register('/sw.js');
+    console.log('[PUSH] Service worker registered.');
+
+    // Check current permission + subscription state
+    await refreshPushState();
+
+    // Show banner if permission not yet decided
+    if(Notification.permission==='default' && !localStorage.getItem('push-banner-dismissed')){
+      document.getElementById('push-banner').classList.add('visible');
+    }
+  } catch(err){
+    console.error('[PUSH] Init error:',err);
+  }
+}
+
+/** Read actual subscription state and update UI */
+async function refreshPushState(){
+  if(!swReg)return;
+  const sub=await swReg.pushManager.getSubscription();
+  pushEnabled=!!sub;
+  updatePushUI();
+}
+
+function updatePushUI(){
+  const btn=document.getElementById('btn-push');
+  const icon=document.getElementById('push-icon');
+  const label=document.getElementById('push-label');
+  const statIcon=document.getElementById('s-push-icon');
+  const statSub=document.getElementById('s-push-sub');
+
+  const perm=Notification.permission;
+
+  if(perm==='denied'){
+    btn.className='btn-push denied';
+    icon.textContent='🔕'; label.textContent='Bloqueado';
+    statIcon.textContent='🚫'; statSub.textContent='bloqueado';
+    return;
+  }
+  if(pushEnabled){
+    btn.className='btn-push active';
+    icon.textContent='🔔'; label.textContent='Push ON';
+    statIcon.textContent='🔔'; statSub.style.color='var(--green)';
+    statSub.textContent='activo';
+  } else {
+    btn.className='btn-push';
+    icon.textContent='🔕'; label.textContent='Notificaciones';
+    statIcon.textContent='🔕'; statSub.style.color='';
+    statSub.textContent='no activado';
+  }
+}
+
+/** Main toggle: enable if off, disable if on */
+async function togglePush(){
+  if(!vapidKey){toast('El servidor no tiene VAPID configurado. Ejecuta: node src/generate-vapid.js',true);return;}
+  if(Notification.permission==='denied'){toast('Notificaciones bloqueadas en el navegador. Habilítalas en Configuración.',true);return;}
+  if(pushEnabled){await disablePush();}
+  else{await enablePush();}
+}
+
+/** Request permission and subscribe */
+async function enablePush(){
+  if(!swReg||!vapidKey)return;
+  document.getElementById('push-banner').classList.remove('visible');
+  localStorage.setItem('push-banner-dismissed','1');
+
+  try {
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted'){
+      toast('Permiso de notificaciones denegado.',true);
+      updatePushUI(); return;
+    }
+
+    const sub=await swReg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapidKey),
+    });
+
+    // Send subscription to backend
+    const r=await fetch('/api/push/subscribe',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(sub.toJSON()),
+    });
+    const d=await r.json();
+    if(d.ok){
+      pushEnabled=true;
+      updatePushUI();
+      toast('🔔 Notificaciones activadas. Recibirás alertas de errores de precio.');
+      // Send a test notification so user sees it works
+      setTimeout(()=>sendTestPush(),1500);
+    }
+  } catch(err){
+    console.error('[PUSH] Subscribe error:',err);
+    toast('Error activando notificaciones: '+err.message,true);
+  }
+}
+
+/** Unsubscribe */
+async function disablePush(){
+  if(!swReg)return;
+  try {
+    const sub=await swReg.pushManager.getSubscription();
+    if(sub){
+      await fetch('/api/push/unsubscribe',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({endpoint:sub.endpoint}),
+      });
+      await sub.unsubscribe();
+    }
+    pushEnabled=false;
+    updatePushUI();
+    toast('Notificaciones desactivadas.');
+  } catch(err){
+    toast('Error desactivando: '+err.message,true);
+  }
+}
+
+/** Ask backend to send a test push to this device */
+async function sendTestPush(){
+  try{
+    await fetch('/api/push/test',{method:'POST'});
+  }catch(_){}
+}
+
+function dismissBanner(){
+  document.getElementById('push-banner').classList.remove('visible');
+  localStorage.setItem('push-banner-dismissed','1');
+}
+
+// ─── HOOK PUSH INTO INIT ──────────────────────────────────────────────────────
+const _origInit=init;
+async function init(){
+  await Promise.all([loadStatus(),loadCategories(),loadResults()]);
+  setInterval(loadStatus,10000);
+  setInterval(loadResults,120000);
+  // Push runs in parallel, non-blocking
+  initPush().catch(console.error);
+}
+
+// ─── UPDATE PUSH STAT FROM STATUS RESPONSE ───────────────────────────────────
+const _origUpdateStatus=updateStatus;
+function updateStatus(d){
+  _origUpdateStatus(d);
+  if(d&&d.subscribers!==undefined){
+    // If server reports subscribers>0 and we're not subscribed, might be another device
+    if(d.pushEnabled===false){
+      document.getElementById('btn-push').style.display='none';
+    }
+  }
+}
+
+init();
+</script>
+</body>
+</html>
